@@ -1,5 +1,6 @@
 package com.tmsbackend.infrastructure.web.advice;
 
+import com.tmsbackend.application.usecase.ChangePasswordUseCase;
 import com.tmsbackend.application.usecase.ForgotPasswordUseCase;
 import com.tmsbackend.application.usecase.GetCurrentUserUseCase;
 import com.tmsbackend.application.usecase.GetDataLogUseCase;
@@ -59,6 +60,18 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResetPasswordUseCase.PasswordMismatchException.class)
     public ResponseEntity<ApiResponseDto<Void>> handlePasswordMismatch(ResetPasswordUseCase.PasswordMismatchException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponseDto.error(e.getMessage()));
+    }
+
+    // 400, not 401: the frontend treats any 401 as an expired session and
+    // logs the user out, which would be wrong for a mistyped password here.
+    @ExceptionHandler(ChangePasswordUseCase.WrongCurrentPasswordException.class)
+    public ResponseEntity<ApiResponseDto<Void>> handleWrongCurrentPassword(ChangePasswordUseCase.WrongCurrentPasswordException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponseDto.error(e.getMessage()));
+    }
+
+    @ExceptionHandler(ChangePasswordUseCase.WeakPasswordException.class)
+    public ResponseEntity<ApiResponseDto<Void>> handleWeakPassword(ChangePasswordUseCase.WeakPasswordException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponseDto.error(e.getMessage()));
     }
 

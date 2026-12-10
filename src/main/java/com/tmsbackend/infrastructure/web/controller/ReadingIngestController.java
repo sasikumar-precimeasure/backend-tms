@@ -2,6 +2,7 @@ package com.tmsbackend.infrastructure.web.controller;
 
 import com.tmsbackend.application.usecase.RecordReadingBatchUseCase;
 import com.tmsbackend.infrastructure.web.dto.ReadingBatchRequestDto;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,6 +21,8 @@ public class ReadingIngestController {
         this.recordReadingBatchUseCase = recordReadingBatchUseCase;
     }
 
+    @SecurityRequirement(name = "ingestKey")
+    @SecurityRequirement(name = "bearerAuth")
     @PostMapping("/batch")
     public void batch(@RequestBody ReadingBatchRequestDto request) {
         recordReadingBatchUseCase.execute(request.toDomain());

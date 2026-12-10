@@ -22,14 +22,17 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final IngestKeyAuthenticationFilter ingestKeyAuthenticationFilter;
     private final String allowedOrigins;
+    private final boolean swaggerEnabled;
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
             IngestKeyAuthenticationFilter ingestKeyAuthenticationFilter,
-            @Value("${tms.cors.allowed-origins}") String allowedOrigins) {
+            @Value("${tms.cors.allowed-origins}") String allowedOrigins,
+            @Value("${springdoc.api-docs.enabled:false}") boolean swaggerEnabled) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.ingestKeyAuthenticationFilter = ingestKeyAuthenticationFilter;
         this.allowedOrigins = allowedOrigins;
+        this.swaggerEnabled = swaggerEnabled;
     }
 
     @Bean
@@ -59,10 +62,19 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/tms/api/auth/**").permitAll()
-                        .requestMatchers("/actuator/health").permitAll()
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers("/tms/api/auth/**").permitAll()
+                            .requestMatchers("/actuator/health").permitAll();
+                    // Only open the docs paths when springdoc is actually on;
+                    // when off they fall through to "authenticated" (401).
+                    // The docs page itself is public, but "Try it out" calls
+                    // still need a bearer token via the Authorize button.
+                    if (swaggerEnabled) {
+                        auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                                .permitAll();
+                    }
+                    auth.anyRequest().authenticated();
+                })
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(unauthorizedEntryPoint()))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(ingestKeyAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

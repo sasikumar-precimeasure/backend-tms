@@ -42,6 +42,7 @@ Write-Host "Postgres ready on port $DbPort."
 $env:DB_URL = "jdbc:postgresql://localhost:$DbPort/tms"
 $env:DB_USERNAME = "tms"
 $env:DB_PASSWORD = "tms"
+if (-not $env:SWAGGER_ENABLED) { $env:SWAGGER_ENABLED = "true" }
 
 $serverPort = if ($env:SERVER_PORT) { $env:SERVER_PORT } else { "8080" }
 Write-Host "Starting tms-backend (Spring Boot) on SERVER_PORT=$serverPort..."

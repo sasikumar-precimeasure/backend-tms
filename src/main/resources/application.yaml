@@ -51,6 +51,18 @@ tms:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
+# Swagger UI at /swagger-ui.html, raw spec at /v3/api-docs. Off by default
+# so a client install never exposes the API map over plain HTTP; set
+# SWAGGER_ENABLED=true for dev/test (start-dev scripts already do).
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+    persist-authorization: true
+    operations-sorter: alpha
+    tags-sorter: alpha
+
 logging:
   level:
     com.tmsbackend: ${LOG_LEVEL:INFO}

@@ -1,0 +1,41 @@
+update backend code
+  ./gradlew bootJar
+  cd C:\tms-setup
+  Get-ChildItem | Unblock-File
+  powershell -ExecutionPolicy Bypass -File .\update.ps1
+
+
+
+   Step 3: Run the frontend script
+
+    Open PowerShell as Administrator and paste these lines:
+    cd C:\tms-setup
+    Get-ChildItem -Recurse | Unblock-File
+    powershell -ExecutionPolicy Bypass -File .\install-frontend.ps1
+    powershell -ExecutionPolicy Bypass -File .\install-gateway.ps1
+    Wait for the green TMS Frontend deployed box.
+
+    Step 4: Let the backend accept the website
+
+    powershell -ExecutionPolicy Bypass -File .\install.ps1 -CorsAllowedOrigins "http://172.16.146.32 "
+
+    Step 5: Test
+
+    On any PC, open  http://172.16.146.32  and log in.
+
+
+                       Task                    │                          Command                           │
+      ├───────────────────────────────────────────┼────────────────────────────────────────────────────────────┤
+      │ Stop                                      │ Stop-Service tms-backend                                   │
+      ├───────────────────────────────────────────┼────────────────────────────────────────────────────────────┤
+      │ Start                                     │ Start-Service tms-backend                                  │
+      ├───────────────────────────────────────────┼────────────────────────────────────────────────────────────┤
+      │ Restart the gateway                       │ Restart-Service tms-gateway                                │
+      ├───────────────────────────────────────────┼────────────────────────────────────────────────────────────┤
+      │ Restart the frontend site (rarely needed) │ iisreset                                                   │
+      ├───────────────────────────────────────────┼────────────────────────────────────────────────────────────┤
+      │ Watch the backend log live                │ Get-Content C:\tms\logs\tms-backend.out.log -Tail 50 -Wait
+
+
+  1. Press Win + R, type services.msc and press Enter.
+  2. Find TMS Backend → right-click → Restart.

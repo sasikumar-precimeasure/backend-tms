@@ -31,6 +31,7 @@ echo "Postgres ready on port ${DB_PORT}."
 export DB_URL="jdbc:postgresql://localhost:${DB_PORT}/tms"
 export DB_USERNAME="tms"
 export DB_PASSWORD="tms"
+export SWAGGER_ENABLED="${SWAGGER_ENABLED:-true}"
 
 echo "Starting tms-backend (Spring Boot) on \$SERVER_PORT=${SERVER_PORT:-8080}..."
 exec ./gradlew bootRun --console=plain
