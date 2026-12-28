@@ -105,7 +105,7 @@ class MonthlyReportUseCaseTest {
             public MailSenderSettings getSenderSettings() {
                 return new MailSenderSettings("TMS", "tms@example.com", "smtp.example.com", 587, "secret", true);
             }
-            public void saveSenderSettings(MailSenderSettings s) {}
+            public void saveSenderSettings(MailSenderSettings s, boolean clearPassword) {}
             public List<MailRecipient> findAllRecipients() { return List.of(); }
             public MailRecipient saveRecipient(MailRecipient r) { return r; }
             public void deleteRecipient(String id) {}

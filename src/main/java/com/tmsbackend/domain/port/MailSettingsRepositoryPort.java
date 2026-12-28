@@ -10,7 +10,9 @@ import java.util.Optional;
 public interface MailSettingsRepositoryPort {
     MailSenderSettings getSenderSettings();
 
-    void saveSenderSettings(MailSenderSettings settings);
+    // An empty settings.password() keeps the stored password unless
+    // clearPassword is true, which removes it (SMTP without login).
+    void saveSenderSettings(MailSenderSettings settings, boolean clearPassword);
 
     List<MailRecipient> findAllRecipients();
 

@@ -4,6 +4,7 @@ import com.tmsbackend.application.usecase.ChangePasswordUseCase;
 import com.tmsbackend.application.usecase.ForgotPasswordUseCase;
 import com.tmsbackend.application.usecase.GetCurrentUserUseCase;
 import com.tmsbackend.application.usecase.GetDataLogUseCase;
+import com.tmsbackend.application.usecase.GetTrendUseCase;
 import com.tmsbackend.application.usecase.LoginUseCase;
 import com.tmsbackend.application.usecase.ManageMailSettingsUseCase;
 import com.tmsbackend.application.usecase.ManageRolesUseCase;
@@ -113,6 +114,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(GetDataLogUseCase.DeviceNotFoundException.class)
     public ResponseEntity<ApiResponseDto<Void>> handleDataLogDeviceNotFound(GetDataLogUseCase.DeviceNotFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponseDto.error(e.getMessage()));
+    }
+
+    @ExceptionHandler(GetTrendUseCase.DeviceNotFoundException.class)
+    public ResponseEntity<ApiResponseDto<Void>> handleTrendDeviceNotFound(GetTrendUseCase.DeviceNotFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponseDto.error(e.getMessage()));
+    }
+
+    @ExceptionHandler(GetTrendUseCase.InvalidTrendRequestException.class)
+    public ResponseEntity<ApiResponseDto<Void>> handleInvalidTrendRequest(GetTrendUseCase.InvalidTrendRequestException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponseDto.error(e.getMessage()));
     }
 
     @ExceptionHandler(MonthlyReportUseCase.InvalidReportSettingsException.class)

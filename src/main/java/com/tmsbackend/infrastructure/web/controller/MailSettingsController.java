@@ -58,7 +58,7 @@ public class MailSettingsController {
 
     @PutMapping("/sender")
     public void saveSender(@Valid @RequestBody MailSenderSettingsDto request) {
-        manageMailSettingsUseCase.saveSenderSettings(requireWrite(), request.toDomain());
+        manageMailSettingsUseCase.saveSenderSettings(requireWrite(), request.toDomain(), request.shouldClearPassword());
     }
 
     @GetMapping("/recipients")

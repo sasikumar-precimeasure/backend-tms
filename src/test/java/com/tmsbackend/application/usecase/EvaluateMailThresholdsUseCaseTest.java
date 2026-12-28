@@ -158,7 +158,7 @@ class EvaluateMailThresholdsUseCaseTest {
             }
 
             @Override
-            public void saveSenderSettings(MailSenderSettings settings) {
+            public void saveSenderSettings(MailSenderSettings settings, boolean clearPassword) {
             }
 
             @Override

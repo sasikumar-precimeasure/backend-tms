@@ -57,7 +57,7 @@ public class MailSettingsRepositoryAdapter implements MailSettingsRepositoryPort
     }
 
     @Override
-    public void saveSenderSettings(MailSenderSettings settings) {
+    public void saveSenderSettings(MailSenderSettings settings, boolean clearPassword) {
         MailSenderSettingsEntity entity = senderSettingsJpaRepository.findById(SENDER_SETTINGS_ID)
                 .orElseGet(() -> {
                     MailSenderSettingsEntity fresh = new MailSenderSettingsEntity();
@@ -73,7 +73,9 @@ public class MailSettingsRepositoryAdapter implements MailSettingsRepositoryPort
         // provided - an empty string means "keep the existing one" (the
         // frontend never displays the real password back, so it can't
         // round-trip it unchanged otherwise).
-        if (settings.password() != null && !settings.password().isEmpty()) {
+        if (clearPassword) {
+            entity.setPasswordEncrypted("");
+        } else if (settings.password() != null && !settings.password().isEmpty()) {
             entity.setPasswordEncrypted(passwordEncryptor.encrypt(settings.password()));
         }
         senderSettingsJpaRepository.save(entity);

@@ -36,8 +36,8 @@ public class ManageMailSettingsUseCase {
     }
 
     @Auditable(type = AuditEventType.MAIL_CONFIG_CHANGE, description = "'Updated mail sender settings'")
-    public void saveSenderSettings(Long actingUserId, MailSenderSettings settings) {
-        mailSettingsRepository.saveSenderSettings(settings);
+    public void saveSenderSettings(Long actingUserId, MailSenderSettings settings, boolean clearPassword) {
+        mailSettingsRepository.saveSenderSettings(settings, clearPassword);
     }
 
     public List<MailRecipient> listRecipients() {

@@ -32,12 +32,18 @@ public class JavaMailSenderAdapter implements MailSenderPort {
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
         mailSender.setHost(senderSettings.smtpHost());
         mailSender.setPort(senderSettings.smtpPort());
-        mailSender.setUsername(senderSettings.senderEmail());
-        mailSender.setPassword(senderSettings.password());
+        // Password is optional: an SMTP relay that accepts mail without a
+        // login (common on plant/intranet networks) gets no AUTH attempt -
+        // forcing mail.smtp.auth=true with a blank password fails the send.
+        boolean authenticate = senderSettings.password() != null && !senderSettings.password().isBlank();
+        if (authenticate) {
+            mailSender.setUsername(senderSettings.senderEmail());
+            mailSender.setPassword(senderSettings.password());
+        }
 
         Properties props = mailSender.getJavaMailProperties();
         props.put("mail.transport.protocol", "smtp");
-        props.put("mail.smtp.auth", "true");
+        props.put("mail.smtp.auth", String.valueOf(authenticate));
         props.put("mail.smtp.starttls.enable", String.valueOf(senderSettings.enableSsl()));
         props.put("mail.smtp.timeout", "10000");
         props.put("mail.smtp.connectiontimeout", "10000");
