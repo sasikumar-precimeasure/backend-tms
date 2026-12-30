@@ -4,6 +4,7 @@ import com.tmsbackend.application.usecase.ChangePasswordUseCase;
 import com.tmsbackend.application.usecase.ForgotPasswordUseCase;
 import com.tmsbackend.application.usecase.GetCurrentUserUseCase;
 import com.tmsbackend.application.usecase.GetDataLogUseCase;
+import com.tmsbackend.application.usecase.DeviceEventLogUseCase;
 import com.tmsbackend.application.usecase.GetTrendUseCase;
 import com.tmsbackend.application.usecase.LoginUseCase;
 import com.tmsbackend.application.usecase.ManageMailSettingsUseCase;
@@ -123,6 +124,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(GetTrendUseCase.InvalidTrendRequestException.class)
     public ResponseEntity<ApiResponseDto<Void>> handleInvalidTrendRequest(GetTrendUseCase.InvalidTrendRequestException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponseDto.error(e.getMessage()));
+    }
+
+    @ExceptionHandler(DeviceEventLogUseCase.InvalidEventLogRequestException.class)
+    public ResponseEntity<ApiResponseDto<Void>> handleInvalidEventLogRequest(DeviceEventLogUseCase.InvalidEventLogRequestException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponseDto.error(e.getMessage()));
     }
 
