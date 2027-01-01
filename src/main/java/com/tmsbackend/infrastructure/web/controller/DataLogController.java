@@ -1,6 +1,7 @@
 package com.tmsbackend.infrastructure.web.controller;
 
 import com.tmsbackend.application.usecase.GetDataLogUseCase;
+import com.tmsbackend.domain.model.Device2241BReading;
 import com.tmsbackend.domain.model.Device2243Reading;
 import com.tmsbackend.domain.model.IrtccReading;
 import com.tmsbackend.domain.model.PagedResult;
@@ -74,6 +75,18 @@ public class DataLogController {
         permissionGuard.requireRead(currentUserResolver.requireUserId(), MENU);
         PagedResult<Device2243Reading> result = getDataLogUseCase.pageDevice2243(deviceId, from, to, page, pageSize);
         return DataLogDto.PagedDto.from(result, DataLogDto.Device2243ReadingRowDto::from);
+    }
+
+    @GetMapping("/device2241b/{deviceId}")
+    public DataLogDto.PagedDto<DataLogDto.Device2241BReadingRowDto> device2241b(
+            @PathVariable String deviceId,
+            @RequestParam Instant from,
+            @RequestParam Instant to,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "50") int pageSize) {
+        permissionGuard.requireRead(currentUserResolver.requireUserId(), MENU);
+        PagedResult<Device2241BReading> result = getDataLogUseCase.pageDevice2241B(deviceId, from, to, page, pageSize);
+        return DataLogDto.PagedDto.from(result, DataLogDto.Device2241BReadingRowDto::from);
     }
 
     // Exports the ENTIRE matching date range as one .xlsx workbook,
@@ -172,6 +185,55 @@ public class DataLogController {
             setCell(row, col, r.relayDelay());
             return null;
         });
+    }
+
+    @GetMapping("/device2241b/{deviceId}/export")
+    public ResponseEntity<byte[]> exportDevice2241B(
+            @PathVariable String deviceId, @RequestParam Instant from, @RequestParam Instant to) {
+        permissionGuard.requireRead(currentUserResolver.requireUserId(), MENU);
+        List<Device2241BReading> rows = getDataLogUseCase.exportDevice2241B(deviceId, from, to);
+        List<String> headers = new java.util.ArrayList<>(List.of(
+                "Recorded At", "Mode", "Channels Enabled", "Fan SP", "Fan Diff", "Alarm SP", "Alarm Diff", "Trip SP",
+                "Trip Diff", "Scan Speed", "Current Output Channel", "Fan Relay Delay", "Alarm Relay Delay", "Trip Relay Delay"));
+        for (int n = 1; n <= Device2241BReading.CHANNEL_COUNT; n++) {
+            headers.add("CH" + n + " Temp");
+            headers.add("CH" + n + " Temp Max");
+            headers.add("CH" + n + " Status");
+        }
+        return buildWorkbook("2241b-data-log", headers.toArray(String[]::new), rows, (row, r) -> {
+            int col = 0;
+            setCell(row, col++, r.recordedAt().toString());
+            setCell(row, col++, r.autoMode() == null ? null : r.autoMode() ? "Auto" : "Manual");
+            setCell(row, col++, enabledChannels(r));
+            setCell(row, col++, r.fanSetpoint());
+            setCell(row, col++, r.fanDiff());
+            setCell(row, col++, r.alarmSetpoint());
+            setCell(row, col++, r.alarmDiff());
+            setCell(row, col++, r.tripSetpoint());
+            setCell(row, col++, r.tripDiff());
+            setCell(row, col++, r.scanSpeed());
+            setCell(row, col++, r.currentOutputChannel());
+            setCell(row, col++, r.fanRelayDelay());
+            setCell(row, col++, r.alarmRelayDelay());
+            setCell(row, col++, r.tripRelayDelay());
+            for (int n = 1; n <= Device2241BReading.CHANNEL_COUNT; n++) {
+                Device2241BReading.Channel c = r.channel(n);
+                setCell(row, col++, c != null ? c.temperature() : null);
+                setCell(row, col++, c != null ? c.temperatureMax() : null);
+                setCell(row, col++, c != null && c.status() != null ? c.status().doubleValue() : null);
+            }
+            return null;
+        });
+    }
+
+    // e.g. "CH1, CH2, CH3"
+    private static String enabledChannels(Device2241BReading r) {
+        if (r.channelEnableMask() == null) return null;
+        List<String> names = new java.util.ArrayList<>();
+        for (int n = 1; n <= Device2241BReading.CHANNEL_COUNT; n++) {
+            if (r.isChannelEnabled(n)) names.add("CH" + n);
+        }
+        return names.isEmpty() ? "None" : String.join(", ", names);
     }
 
     private <T> ResponseEntity<byte[]> buildWorkbook(String fileBaseName, String[] headers, List<T> rows, BiFunction<Row, T, Void> rowWriter) {

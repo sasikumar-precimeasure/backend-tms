@@ -35,6 +35,16 @@ public class TrendRepositoryAdapter implements TrendRepositoryPort {
             TrendMetric.OTI_TEMPERATURE, "oti_temperature",
             TrendMetric.WTI_TEMPERATURE, "wti_temperature"));
 
+    private static final Map<TrendMetric, String> DEVICE_2241B_COLUMNS = channelColumns();
+
+    private static Map<TrendMetric, String> channelColumns() {
+        Map<TrendMetric, String> columns = new EnumMap<>(TrendMetric.class);
+        for (int n = 1; n <= 16; n++) {
+            columns.put(TrendMetric.valueOf("CH" + n + "_TEMPERATURE"), "ch" + n + "_temperature");
+        }
+        return columns;
+    }
+
     private final NamedParameterJdbcTemplate jdbc;
 
     public TrendRepositoryAdapter(NamedParameterJdbcTemplate jdbc) {
@@ -44,8 +54,16 @@ public class TrendRepositoryAdapter implements TrendRepositoryPort {
     @Override
     public List<TrendPoint> findBuckets(
             DeviceType deviceType, String deviceId, Instant from, Instant to, long bucketSeconds, Set<TrendMetric> metrics) {
-        String table = deviceType == DeviceType.IRTCC ? "irtcc_readings" : "device2243_readings";
-        Map<TrendMetric, String> columns = deviceType == DeviceType.IRTCC ? IRTCC_COLUMNS : DEVICE_2243_COLUMNS;
+        String table = switch (deviceType) {
+            case IRTCC -> "irtcc_readings";
+            case DEVICE_2243 -> "device2243_readings";
+            case DEVICE_2241B -> "device2241b_readings";
+        };
+        Map<TrendMetric, String> columns = switch (deviceType) {
+            case IRTCC -> IRTCC_COLUMNS;
+            case DEVICE_2243 -> DEVICE_2243_COLUMNS;
+            case DEVICE_2241B -> DEVICE_2241B_COLUMNS;
+        };
         List<TrendMetric> selected = metrics.stream().filter(columns::containsKey).sorted().toList();
         if (selected.isEmpty()) {
             return List.of();

@@ -134,7 +134,7 @@ public class PoiReportWorkbookRenderer implements ReportWorkbookPort {
             Row row = sheet.createRow(rowIndex++);
             setText(row, 0, section.transformerName(), styles.text);
             setText(row, 1, section.device().name(), styles.text);
-            setText(row, 2, section.device().deviceType() == DeviceType.IRTCC ? "IRTCC" : "2243", styles.text);
+            setText(row, 2, typeLabel(section.device().deviceType()), styles.text);
             setNumber(row, 3, avg(slots, MonthlyReport.Slot::otiAvg), styles.number);
             setNumber(row, 4, max(slots, MonthlyReport.Slot::otiMax), styles.number);
             setNumber(row, 5, avg(slots, MonthlyReport.Slot::wtiAvg), styles.number);
@@ -150,7 +150,11 @@ public class PoiReportWorkbookRenderer implements ReportWorkbookPort {
 
     private void writeDeviceSheet(
             SXSSFWorkbook wb, Styles styles, MonthlyReport.DeviceSection section, String sheetName, String monthLabel, String subtitle) {
-        List<Column> columns = section.device().deviceType() == DeviceType.IRTCC ? IRTCC_COLUMNS : DEVICE_2243_COLUMNS;
+        List<Column> columns = switch (section.device().deviceType()) {
+            case IRTCC -> IRTCC_COLUMNS;
+            case DEVICE_2243 -> DEVICE_2243_COLUMNS;
+            case DEVICE_2241B -> device2241bColumns(section);
+        };
         Sheet sheet = wb.createSheet(sheetName);
         String title = (section.transformerName().isBlank() ? "" : section.transformerName() + " - ") + section.device().name();
         setText(sheet.createRow(0), 0, title + " - " + monthLabel, styles.title);
@@ -180,6 +184,28 @@ public class PoiReportWorkbookRenderer implements ReportWorkbookPort {
             setNumber(row, samplesCol, (double) slot.sampleCount(), styles.integer);
         }
         sheet.createFreezePane(2, 4);
+    }
+
+    private static String typeLabel(DeviceType type) {
+        return switch (type) {
+            case IRTCC -> "IRTCC";
+            case DEVICE_2243 -> "2243";
+            case DEVICE_2241B -> "2241B";
+        };
+    }
+
+    // 2241B: an Avg and a Peak column for each channel that has any data this
+    // month (i.e. was enabled at some point) - CH1 first.
+    private static List<Column> device2241bColumns(MonthlyReport.DeviceSection section) {
+        List<Column> columns = new java.util.ArrayList<>();
+        for (int n = 1; n <= 16; n++) {
+            final int ch = n;
+            boolean hasData = section.slots().stream().anyMatch(s -> s.channelAvg(ch) != null);
+            if (!hasData) continue;
+            columns.add(new Column("CH" + ch + " Avg (°C)", 13, s -> s.channelAvg(ch)));
+            columns.add(new Column("CH" + ch + " Peak (°C)", 13, s -> s.channelMax(ch)));
+        }
+        return columns;
     }
 
     private static String uniqueSheetName(MonthlyReport.DeviceSection section, Set<String> used) {

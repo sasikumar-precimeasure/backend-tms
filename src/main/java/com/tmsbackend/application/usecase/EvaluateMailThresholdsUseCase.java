@@ -3,6 +3,7 @@ package com.tmsbackend.application.usecase;
 import com.tmsbackend.application.audit.Auditable;
 import com.tmsbackend.domain.model.AuditEventType;
 import com.tmsbackend.domain.model.Device;
+import com.tmsbackend.domain.model.Device2241BReading;
 import com.tmsbackend.domain.model.Device2243Reading;
 import com.tmsbackend.domain.model.DeviceType;
 import com.tmsbackend.domain.model.IrtccReading;
@@ -11,6 +12,7 @@ import com.tmsbackend.domain.model.MailSenderSettings;
 import com.tmsbackend.domain.model.MailThresholds;
 import com.tmsbackend.domain.port.MailSenderPort;
 import com.tmsbackend.domain.port.MailSettingsRepositoryPort;
+import com.tmsbackend.domain.port.Device2241BReadingRepositoryPort;
 import com.tmsbackend.domain.port.ReadingRepositoryPort;
 import com.tmsbackend.domain.port.TopologyRepositoryPort;
 import java.time.Clock;
@@ -38,6 +40,7 @@ public class EvaluateMailThresholdsUseCase {
     private final TopologyRepositoryPort topologyRepository;
     private final ReadingRepositoryPort readingRepository;
     private final MailSettingsRepositoryPort mailSettingsRepository;
+    private final Device2241BReadingRepositoryPort device2241BReadingRepository;
     private final MailSenderPort mailSender;
     private final Clock clock;
     // Self-injected via the Spring-managed (AOP-proxied) bean, not `this` -
@@ -58,12 +61,14 @@ public class EvaluateMailThresholdsUseCase {
     public EvaluateMailThresholdsUseCase(
             TopologyRepositoryPort topologyRepository,
             ReadingRepositoryPort readingRepository,
+            Device2241BReadingRepositoryPort device2241BReadingRepository,
             MailSettingsRepositoryPort mailSettingsRepository,
             MailSenderPort mailSender,
             Clock clock,
             @Lazy EvaluateMailThresholdsUseCase self) {
         this.topologyRepository = topologyRepository;
         this.readingRepository = readingRepository;
+        this.device2241BReadingRepository = device2241BReadingRepository;
         this.mailSettingsRepository = mailSettingsRepository;
         this.mailSender = mailSender;
         this.clock = clock;
@@ -86,6 +91,8 @@ public class EvaluateMailThresholdsUseCase {
                 evaluateDevice(device, senderSettings, allRecipients);
             } else if (device.deviceType() == DeviceType.DEVICE_2243) {
                 evaluate2243Device(device, senderSettings, allRecipients);
+            } else if (device.deviceType() == DeviceType.DEVICE_2241B) {
+                evaluate2241BDevice(device, senderSettings, allRecipients);
             }
         }
     }
@@ -124,6 +131,31 @@ public class EvaluateMailThresholdsUseCase {
         }
         Device2243Reading reading = readingOpt.get();
         checkTemperatures(device, thresholdsOpt.get(), senderSettings, allRecipients, reading.otiTemperature(), reading.wtiTemperature());
+    }
+
+    // 2241B: every enabled channel is checked against the device's
+    // temperature threshold (stored as otiTempHigh - the Mail Configuration
+    // screen labels it "Channel Temp High" for a 2241B). Each channel has its
+    // own condition key, so one hot channel doesn't hold back another's alert.
+    private void evaluate2241BDevice(Device device, MailSenderSettings senderSettings, List<MailRecipient> allRecipients) {
+        Optional<MailThresholds> thresholdsOpt = mailSettingsRepository.findThresholds(device.id());
+        Optional<Device2241BReading> readingOpt = device2241BReadingRepository.findLatest(device.id());
+        if (thresholdsOpt.isEmpty() || readingOpt.isEmpty()) {
+            return;
+        }
+        MailThresholds thresholds = thresholdsOpt.get();
+        Device2241BReading reading = readingOpt.get();
+        for (int n = 1; n <= Device2241BReading.CHANNEL_COUNT; n++) {
+            Device2241BReading.Channel channel = reading.channel(n);
+            if (!reading.isChannelEnabled(n) || channel == null) {
+                continue;
+            }
+            Double temperature = channel.temperature();
+            checkCondition(device, thresholds, senderSettings, allRecipients, "CH" + n + "_HIGH",
+                    temperature != null && temperature > thresholds.otiTempHigh(),
+                    "CH" + n + " temperature threshold exceeded",
+                    "CH" + n + " Temperature: " + temperature + " (threshold " + thresholds.otiTempHigh() + ")");
+        }
     }
 
     private void checkTemperatures(

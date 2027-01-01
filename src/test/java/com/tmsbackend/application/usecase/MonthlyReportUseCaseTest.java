@@ -127,7 +127,7 @@ class MonthlyReportUseCaseTest {
         };
 
         return new MonthlyReportUseCase(
-                topology, readings, reportSettings, mailSettings, mailSender, new PoiReportWorkbookRenderer(),
+                topology, readings, new EmptyDevice2241BReadings(), reportSettings, mailSettings, mailSender, new PoiReportWorkbookRenderer(),
                 Clock.fixed(now, ZoneOffset.UTC), null);
     }
 

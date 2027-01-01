@@ -205,7 +205,7 @@ class EvaluateMailThresholdsUseCaseTest {
         // class-level comment), which is fine: this test only checks
         // mail-sending and suppression behavior.
         useCase = new EvaluateMailThresholdsUseCase(
-                topologyRepository, readingRepository, mailSettingsRepository, mailSender, clock, null);
+                topologyRepository, readingRepository, new EmptyDevice2241BReadings(), mailSettingsRepository, mailSender, clock, null);
     }
 
     private IrtccReading readingWithOti(double otiTemperature) {

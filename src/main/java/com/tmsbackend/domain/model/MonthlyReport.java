@@ -34,6 +34,19 @@ public record MonthlyReport(YearMonth month, ZoneId zone, List<DeviceSection> de
             Double otiAlarmSetpoint,
             Double otiTripSetpoint,
             Double wtiAlarmSetpoint,
-            Double wtiTripSetpoint) {
+            Double wtiTripSetpoint,
+            // 2241B only: per-channel average / peak, index 0 = CH1 (empty
+            // for other device types; an entry is null when that channel
+            // had no reading in the slot).
+            List<Double> channelAvg,
+            List<Double> channelMax) {
+
+        public Double channelAvg(int channel) {
+            return channelAvg != null && channel - 1 < channelAvg.size() ? channelAvg.get(channel - 1) : null;
+        }
+
+        public Double channelMax(int channel) {
+            return channelMax != null && channel - 1 < channelMax.size() ? channelMax.get(channel - 1) : null;
+        }
     }
 }

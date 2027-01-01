@@ -2,6 +2,7 @@ package com.tmsbackend.infrastructure.web.dto;
 
 import com.tmsbackend.application.usecase.GetDataLogUseCase;
 import com.tmsbackend.domain.model.Device;
+import com.tmsbackend.domain.model.Device2241BReading;
 import com.tmsbackend.domain.model.Device2243Reading;
 import com.tmsbackend.domain.model.IrtccReading;
 import com.tmsbackend.domain.model.PagedResult;
@@ -111,6 +112,36 @@ public class DataLogDto {
                     r.otiTripSetpoint(), r.otiTripDiff(), r.wtiAlarmSetpoint(), r.wtiAlarmDiff(), r.wtiTripSetpoint(),
                     r.wtiTripDiff(), r.wtiFan1Setpoint(), r.wtiFan1Diff(), r.wtiFan2Setpoint(), r.wtiFan2Diff(),
                     r.relayDelay());
+        }
+    }
+
+    public record Device2241BChannelRowDto(int channel, Boolean enabled, Double temperature, Double temperatureMax, Integer status) {
+    }
+
+    public record Device2241BReadingRowDto(
+            Instant recordedAt,
+            Boolean autoMode,
+            Double fanSetpoint,
+            Double fanDiff,
+            Double alarmSetpoint,
+            Double alarmDiff,
+            Double tripSetpoint,
+            Double tripDiff,
+            Double scanSpeed,
+            Double currentOutputChannel,
+            Double fanRelayDelay,
+            Double alarmRelayDelay,
+            Double tripRelayDelay,
+            Integer channelEnableMask,
+            List<Device2241BChannelRowDto> channels) {
+        public static Device2241BReadingRowDto from(Device2241BReading r) {
+            return new Device2241BReadingRowDto(
+                    r.recordedAt(), r.autoMode(), r.fanSetpoint(), r.fanDiff(), r.alarmSetpoint(), r.alarmDiff(),
+                    r.tripSetpoint(), r.tripDiff(), r.scanSpeed(), r.currentOutputChannel(), r.fanRelayDelay(),
+                    r.alarmRelayDelay(), r.tripRelayDelay(), r.channelEnableMask(),
+                    r.channels().stream()
+                            .map(c -> new Device2241BChannelRowDto(c.channel(), c.enabled(), c.temperature(), c.temperatureMax(), c.status()))
+                            .toList());
         }
     }
 

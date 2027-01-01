@@ -4,6 +4,7 @@ import com.tmsbackend.application.dto.ReadingBatchRequest;
 import com.tmsbackend.domain.model.Device;
 import com.tmsbackend.domain.model.Gateway;
 import com.tmsbackend.domain.model.Transformer;
+import com.tmsbackend.domain.port.Device2241BReadingRepositoryPort;
 import com.tmsbackend.domain.port.ReadingRepositoryPort;
 import com.tmsbackend.domain.port.TopologyRepositoryPort;
 import java.time.Clock;
@@ -26,11 +27,17 @@ public class RecordReadingBatchUseCase {
 
     private final TopologyRepositoryPort topologyRepository;
     private final ReadingRepositoryPort readingRepository;
+    private final Device2241BReadingRepositoryPort device2241BReadingRepository;
     private final Clock clock;
 
-    public RecordReadingBatchUseCase(TopologyRepositoryPort topologyRepository, ReadingRepositoryPort readingRepository, Clock clock) {
+    public RecordReadingBatchUseCase(
+            TopologyRepositoryPort topologyRepository,
+            ReadingRepositoryPort readingRepository,
+            Device2241BReadingRepositoryPort device2241BReadingRepository,
+            Clock clock) {
         this.topologyRepository = topologyRepository;
         this.readingRepository = readingRepository;
+        this.device2241BReadingRepository = device2241BReadingRepository;
         this.clock = clock;
     }
 
@@ -55,6 +62,9 @@ public class RecordReadingBatchUseCase {
                         }
                         if (device.device2243Reading() != null) {
                             readingRepository.saveDevice2243Reading(device.device2243Reading());
+                        }
+                        if (device.device2241bReading() != null) {
+                            device2241BReadingRepository.save(device.device2241bReading());
                         }
                     } catch (RuntimeException e) {
                         log.warn("Could not save reading for device {} ({}): {}", device.id(), device.name(), e.getMessage());

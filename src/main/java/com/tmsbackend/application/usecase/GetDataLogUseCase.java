@@ -1,12 +1,14 @@
 package com.tmsbackend.application.usecase;
 
 import com.tmsbackend.domain.model.Device;
+import com.tmsbackend.domain.model.Device2241BReading;
 import com.tmsbackend.domain.model.Device2243Reading;
 import com.tmsbackend.domain.model.DeviceType;
 import com.tmsbackend.domain.model.Gateway;
 import com.tmsbackend.domain.model.IrtccReading;
 import com.tmsbackend.domain.model.PagedResult;
 import com.tmsbackend.domain.model.Transformer;
+import com.tmsbackend.domain.port.Device2241BReadingRepositoryPort;
 import com.tmsbackend.domain.port.ReadingRepositoryPort;
 import com.tmsbackend.domain.port.TopologyRepositoryPort;
 import java.time.Instant;
@@ -41,16 +43,23 @@ public class GetDataLogUseCase {
 
     private final TopologyRepositoryPort topologyRepository;
     private final ReadingRepositoryPort readingRepository;
+    private final Device2241BReadingRepositoryPort device2241BReadingRepository;
 
-    public GetDataLogUseCase(TopologyRepositoryPort topologyRepository, ReadingRepositoryPort readingRepository) {
+    public GetDataLogUseCase(
+            TopologyRepositoryPort topologyRepository,
+            ReadingRepositoryPort readingRepository,
+            Device2241BReadingRepositoryPort device2241BReadingRepository) {
         this.topologyRepository = topologyRepository;
         this.readingRepository = readingRepository;
+        this.device2241BReadingRepository = device2241BReadingRepository;
     }
 
     private Instant lastReadingAt(Device device) {
-        return device.deviceType() == DeviceType.IRTCC
-                ? readingRepository.findLatestIrtcc(device.id()).map(IrtccReading::recordedAt).orElse(null)
-                : readingRepository.findLatestDevice2243(device.id()).map(Device2243Reading::recordedAt).orElse(null);
+        return switch (device.deviceType()) {
+            case IRTCC -> readingRepository.findLatestIrtcc(device.id()).map(IrtccReading::recordedAt).orElse(null);
+            case DEVICE_2243 -> readingRepository.findLatestDevice2243(device.id()).map(Device2243Reading::recordedAt).orElse(null);
+            case DEVICE_2241B -> device2241BReadingRepository.findLatest(device.id()).map(Device2241BReading::recordedAt).orElse(null);
+        };
     }
 
     public List<TransformerTopology> listTopology() {
@@ -92,6 +101,22 @@ public class GetDataLogUseCase {
             throw new DeviceNotFoundException(deviceId);
         }
         return readingRepository.findDevice2243ByDeviceAndDateRange(deviceId, from, to, page, pageSize);
+    }
+
+    private void require2241B(String deviceId) {
+        if (requireDevice(deviceId).deviceType() != DeviceType.DEVICE_2241B) {
+            throw new DeviceNotFoundException(deviceId);
+        }
+    }
+
+    public PagedResult<Device2241BReading> pageDevice2241B(String deviceId, Instant from, Instant to, int page, int pageSize) {
+        require2241B(deviceId);
+        return device2241BReadingRepository.findByDeviceAndDateRange(deviceId, from, to, page, pageSize);
+    }
+
+    public List<Device2241BReading> exportDevice2241B(String deviceId, Instant from, Instant to) {
+        require2241B(deviceId);
+        return device2241BReadingRepository.findAllByDeviceAndDateRange(deviceId, from, to);
     }
 
     public List<IrtccReading> exportIrtcc(String deviceId, Instant from, Instant to) {

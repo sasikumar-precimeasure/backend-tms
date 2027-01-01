@@ -3,6 +3,7 @@ package com.tmsbackend.application.usecase;
 import com.tmsbackend.application.audit.Auditable;
 import com.tmsbackend.domain.model.AuditEventType;
 import com.tmsbackend.domain.model.Device;
+import com.tmsbackend.domain.model.Device2241BReading;
 import com.tmsbackend.domain.model.Device2243Reading;
 import com.tmsbackend.domain.model.DeviceType;
 import com.tmsbackend.domain.model.Gateway;
@@ -14,6 +15,7 @@ import com.tmsbackend.domain.model.ReportRecipient;
 import com.tmsbackend.domain.model.ReportSettings;
 import com.tmsbackend.domain.port.MailSenderPort;
 import com.tmsbackend.domain.port.MailSettingsRepositoryPort;
+import com.tmsbackend.domain.port.Device2241BReadingRepositoryPort;
 import com.tmsbackend.domain.port.ReadingRepositoryPort;
 import com.tmsbackend.domain.port.ReportSettingsRepositoryPort;
 import com.tmsbackend.domain.port.ReportWorkbookPort;
@@ -72,6 +74,7 @@ public class MonthlyReportUseCase {
 
     private final TopologyRepositoryPort topologyRepository;
     private final ReadingRepositoryPort readingRepository;
+    private final Device2241BReadingRepositoryPort device2241BReadingRepository;
     private final ReportSettingsRepositoryPort reportSettingsRepository;
     private final MailSettingsRepositoryPort mailSettingsRepository;
     private final MailSenderPort mailSender;
@@ -86,6 +89,7 @@ public class MonthlyReportUseCase {
     public MonthlyReportUseCase(
             TopologyRepositoryPort topologyRepository,
             ReadingRepositoryPort readingRepository,
+            Device2241BReadingRepositoryPort device2241BReadingRepository,
             ReportSettingsRepositoryPort reportSettingsRepository,
             MailSettingsRepositoryPort mailSettingsRepository,
             MailSenderPort mailSender,
@@ -94,6 +98,7 @@ public class MonthlyReportUseCase {
             @Lazy MonthlyReportUseCase self) {
         this.topologyRepository = topologyRepository;
         this.readingRepository = readingRepository;
+        this.device2241BReadingRepository = device2241BReadingRepository;
         this.reportSettingsRepository = reportSettingsRepository;
         this.mailSettingsRepository = mailSettingsRepository;
         this.mailSender = mailSender;
@@ -171,9 +176,11 @@ public class MonthlyReportUseCase {
             if (!currentIds.isEmpty() && !currentIds.contains(device.id())) continue;
             Gateway gateway = gatewaysById.get(device.gatewayId());
             String transformerName = gateway != null ? transformerNames.getOrDefault(gateway.transformerId(), "") : "";
-            List<MonthlyReport.Slot> slots = device.deviceType() == DeviceType.IRTCC
-                    ? irtccSlots(readingRepository.findAllIrtccByDeviceAndDateRange(device.id(), from, to), month, zone)
-                    : device2243Slots(readingRepository.findAllDevice2243ByDeviceAndDateRange(device.id(), from, to), month, zone);
+            List<MonthlyReport.Slot> slots = switch (device.deviceType()) {
+                case IRTCC -> irtccSlots(readingRepository.findAllIrtccByDeviceAndDateRange(device.id(), from, to), month, zone);
+                case DEVICE_2243 -> device2243Slots(readingRepository.findAllDevice2243ByDeviceAndDateRange(device.id(), from, to), month, zone);
+                case DEVICE_2241B -> device2241bSlots(device2241BReadingRepository.findAllByDeviceAndDateRange(device.id(), from, to), month, zone);
+            };
             sections.add(new MonthlyReport.DeviceSection(transformerName, device, slots));
         }
         sections.sort(Comparator.comparing(MonthlyReport.DeviceSection::transformerName, String.CASE_INSENSITIVE_ORDER)
@@ -193,7 +200,7 @@ public class MonthlyReportUseCase {
                     last != null ? last.tapPosition() : null,
                     avg(rs, IrtccReading::actualPtVoltage),
                     last != null ? last.avrSetVoltage() : null,
-                    null, null, null, null);
+                    null, null, null, null, List.of(), List.of());
         }).toList();
     }
 
@@ -210,7 +217,30 @@ public class MonthlyReportUseCase {
                     last != null ? last.otiAlarmSetpoint() : null,
                     last != null ? last.otiTripSetpoint() : null,
                     last != null ? last.wtiAlarmSetpoint() : null,
-                    last != null ? last.wtiTripSetpoint() : null);
+                    last != null ? last.wtiTripSetpoint() : null,
+                    List.of(), List.of());
+        }).toList();
+    }
+
+    // 2241B: per-channel average and peak; only readings where the channel
+    // was enabled count, so a disabled channel's leftover value is ignored.
+    private static List<MonthlyReport.Slot> device2241bSlots(List<Device2241BReading> readings, YearMonth month, ZoneId zone) {
+        Map<LocalDateTime, List<Device2241BReading>> bySlot = groupBySlot(readings, Device2241BReading::recordedAt, zone);
+        return everySlot(month).stream().map(start -> {
+            List<Device2241BReading> rs = bySlot.getOrDefault(start, List.of());
+            List<Double> avgs = new ArrayList<>();
+            List<Double> maxes = new ArrayList<>();
+            for (int n = 1; n <= Device2241BReading.CHANNEL_COUNT; n++) {
+                final int ch = n;
+                Function<Device2241BReading, Double> temp = r -> {
+                    Device2241BReading.Channel c = r.channel(ch);
+                    return r.isChannelEnabled(ch) && c != null ? c.temperature() : null;
+                };
+                avgs.add(avg(rs, temp));
+                maxes.add(max(rs, temp));
+            }
+            return new MonthlyReport.Slot(
+                    start, rs.size(), null, null, null, null, null, null, null, null, null, null, null, avgs, maxes);
         }).toList();
     }
 

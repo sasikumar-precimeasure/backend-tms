@@ -1,6 +1,7 @@
 package com.tmsbackend.infrastructure.web.dto;
 
 import com.tmsbackend.application.dto.ReadingBatchRequest;
+import com.tmsbackend.domain.model.Device2241BReading;
 import com.tmsbackend.domain.model.Device2243Reading;
 import com.tmsbackend.domain.model.DeviceType;
 import com.tmsbackend.domain.model.IrtccReading;
@@ -26,7 +27,39 @@ public record ReadingBatchRequestDto(List<TransformerEntryDto> transformers) {
             DeviceType deviceType,
             boolean enabled,
             IrtccReadingDto irtccReading,
-            Device2243ReadingDto device2243Reading) {
+            Device2243ReadingDto device2243Reading,
+            Device2241BReadingDto device2241bReading) {
+    }
+
+    public record Device2241BChannelDto(int channel, Boolean enabled, Double temperature, Double temperatureMax, Integer status) {
+    }
+
+    public record Device2241BReadingDto(
+            Instant recordedAt,
+            Boolean autoMode,
+            Double fanSetpoint,
+            Double fanDiff,
+            Double alarmSetpoint,
+            Double alarmDiff,
+            Double tripSetpoint,
+            Double tripDiff,
+            Double scanSpeed,
+            Double currentOutputChannel,
+            Double fanRelayDelay,
+            Double alarmRelayDelay,
+            Double tripRelayDelay,
+            Integer channelEnableMask,
+            List<Device2241BChannelDto> channels) {
+
+        Device2241BReading toDomain(String deviceId) {
+            List<Device2241BReading.Channel> mapped = channels == null ? List.of() : channels.stream()
+                    .filter(c -> c.channel() >= 1 && c.channel() <= Device2241BReading.CHANNEL_COUNT)
+                    .map(c -> new Device2241BReading.Channel(c.channel(), c.enabled(), c.temperature(), c.temperatureMax(), c.status()))
+                    .toList();
+            return new Device2241BReading(
+                    deviceId, recordedAt, autoMode, fanSetpoint, fanDiff, alarmSetpoint, alarmDiff, tripSetpoint, tripDiff,
+                    scanSpeed, currentOutputChannel, fanRelayDelay, alarmRelayDelay, tripRelayDelay, channelEnableMask, mapped);
+        }
     }
 
     public record IrtccReadingDto(
@@ -131,7 +164,8 @@ public record ReadingBatchRequestDto(List<TransformerEntryDto> transformers) {
                                                         d.deviceType(),
                                                         d.enabled(),
                                                         d.irtccReading() != null ? d.irtccReading().toDomain(d.id()) : null,
-                                                        d.device2243Reading() != null ? d.device2243Reading().toDomain(d.id()) : null))
+                                                        d.device2243Reading() != null ? d.device2243Reading().toDomain(d.id()) : null,
+                                                        d.device2241bReading() != null ? d.device2241bReading().toDomain(d.id()) : null))
                                                 .toList()))
                                 .toList()))
                 .toList();
